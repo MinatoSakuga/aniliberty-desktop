@@ -21,12 +21,20 @@ fun main() {
     repo.start()
 
     application {
+        val windowState = rememberWindowState(width = 1360.dp, height = 800.dp, position = WindowPosition(Alignment.Center))
         Window(
             onCloseRequest = ::exitApplication,
             title = "AniLiberty",
-            state = rememberWindowState(width = 1360.dp, height = 800.dp, position = WindowPosition(Alignment.Center)),
+            state = windowState,
         ) {
-            AppTheme { App(repo) }
+            AppTheme {
+                App(repo, toggleFullscreen = {
+                    windowState.placement =
+                        if (windowState.placement == androidx.compose.ui.window.WindowPlacement.Fullscreen)
+                            androidx.compose.ui.window.WindowPlacement.Floating
+                        else androidx.compose.ui.window.WindowPlacement.Fullscreen
+                })
+            }
         }
     }
 }

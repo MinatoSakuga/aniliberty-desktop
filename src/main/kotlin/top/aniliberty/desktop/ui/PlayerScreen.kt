@@ -70,6 +70,7 @@ fun PlayerScreen(
     onClose: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    toggleFullscreen: () -> Unit = {},
 ) {
     val component = remember(request.episode.id) { EmbeddedMediaPlayerComponent() }
     val player: MediaPlayer = remember(request.episode.id) { component.mediaPlayer() }
@@ -82,6 +83,8 @@ fun PlayerScreen(
     var speed by remember { mutableStateOf(1f) }
     var seeking by remember { mutableStateOf(false) }
     var seekGuardUntil by remember { mutableStateOf(0L) }
+    var volume by remember { mutableStateOf(100) }
+    var muted by remember { mutableStateOf(false) }
 
     val focus = remember { FocusRequester() }
 
@@ -107,6 +110,14 @@ fun PlayerScreen(
     fun seekBy(delta: Long) {
         // база — отслеживаемая позиция, а не дёргающийся status().time()
         seekTo(position + delta)
+    }
+    fun setVolume(v: Int) {
+        volume = v.coerceIn(0, 100)
+        runCatching { player.audio().setVolume(volume) }
+    }
+    fun toggleMute() {
+        muted = !muted
+        runCatching { player.audio().setMute(muted) }
     }
 
     DisposableEffect(player) {
@@ -142,6 +153,10 @@ fun PlayerScreen(
         bind(java.awt.event.KeyEvent.VK_ESCAPE) { onClose() }
         bind(java.awt.event.KeyEvent.VK_N) { onNext() }
         bind(java.awt.event.KeyEvent.VK_P) { onPrev() }
+        bind(java.awt.event.KeyEvent.VK_UP) { setVolume(volume + 10) }
+        bind(java.awt.event.KeyEvent.VK_DOWN) { setVolume(volume - 10) }
+        bind(java.awt.event.KeyEvent.VK_M) { toggleMute() }
+        bind(java.awt.event.KeyEvent.VK_F) { toggleFullscreen() }
 
         // Клик по видео — пауза/воспроизведение
         val mouse = object : MouseAdapter() {
@@ -181,6 +196,8 @@ fun PlayerScreen(
                     Key.DirectionLeft -> { seekBy(-10_000); true }
                     Key.DirectionRight -> { seekBy(10_000); true }
                     Key.Escape -> { onClose(); true }
+                    Key.DirectionUp -> { setVolume(volume + 10); true }
+                    Key.DirectionDown -> { setVolume(volume - 10); true }
                     else -> false
                 }
             }.focusRequester(focus).focusable()
@@ -200,7 +217,8 @@ fun PlayerScreen(
             onToggle = ::toggle, onSeekBy = ::seekBy,
             onPrev = onPrev, onNext = onNext,
             onSpeed = { speed = it; player.controls().setRate(it) },
-            onRetry = ::playEpisode)
+            onRetry = ::playEpisode,
+            volume = volume, muted = muted, onVolume = ::setVolume, onMute = ::toggleMute)
     }
 }
 
@@ -247,6 +265,10 @@ private fun PlayerBottomBar(
     onNext: () -> Unit,
     onSpeed: (Float) -> Unit,
     onRetry: () -> Unit,
+    volume: Int,
+    muted: Boolean,
+    onVolume: (Int) -> Unit,
+    onMute: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF191A1E), Color(0xCC0D0E10)))).padding(horizontal = 18.dp, vertical = 10.dp)) {
         error?.let {
@@ -279,6 +301,14 @@ private fun PlayerBottomBar(
             ControlButton(Icons.Rounded.FastForward) { onSeekBy(10_000) }
             ControlButton(Icons.Rounded.SkipNext, onNext)
             Spacer(Modifier.weight(1f))
+            ControlButton(if (muted || volume == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, onMute)
+            Slider(
+                value = volume.toFloat(),
+                onValueChange = { onVolume(it.toInt()) },
+                modifier = Modifier.width(92.dp).padding(start = 2.dp),
+                colors = SliderDefaults.colors(thumbColor = BrandRed, activeTrackColor = BrandRed, inactiveTrackColor = TextDim.copy(alpha = .35f))
+            )
+            Spacer(Modifier.width(10.dp))
             listOf(0.75f to "0.75×", 1f to "1×", 1.25f to "1.25×", 1.5f to "1.5×", 2f to "2×").forEach { (value, label) ->
                 Chip(label, selected = speed == value) { onSpeed(value) }
             }

@@ -34,7 +34,7 @@ private val navItems = listOf(
 )
 
 @Composable
-fun App(repo: Repository) {
+fun App(repo: Repository, toggleFullscreen: () -> Unit = {}) {
     var tab by remember { mutableStateOf(0) }
     var detailId by remember { mutableStateOf<Int?>(null) }
     var playerRequest by remember { mutableStateOf<PlayerRequest?>(null) }
@@ -123,6 +123,7 @@ fun App(repo: Repository) {
                     val i = eps.indexOfFirst { it.ordinal == request.episode.ordinal }
                     if (i in 0 until eps.size - 1) play(request.releaseId, eps[i + 1].ordinal)
                 },
+                toggleFullscreen = toggleFullscreen,
             )
         }
     }
