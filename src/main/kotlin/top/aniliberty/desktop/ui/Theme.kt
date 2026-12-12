@@ -14,10 +14,10 @@ import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
 
 val Manrope = FontFamily(
-    Font("font/manrope.ttf", weight = FontWeight.Normal),
-    Font("font/manrope.ttf", weight = FontWeight.Medium),
-    Font("font/manrope.ttf", weight = FontWeight.SemiBold),
-    Font("font/manrope.ttf", weight = FontWeight.Bold),
+    Font("font/manrope-400.ttf", weight = FontWeight.Normal),
+    Font("font/manrope-500.ttf", weight = FontWeight.Medium),
+    Font("font/manrope-600.ttf", weight = FontWeight.SemiBold),
+    Font("font/manrope-700.ttf", weight = FontWeight.Bold),
 )
 
 val BrandRed = Color(0xFFFE3635)

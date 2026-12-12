@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
@@ -20,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -28,11 +28,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import top.aniliberty.desktop.data.*
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
-import uk.co.caprica.vlcj.player.component.EmbeddedMediaPlayerComponent
+import uk.co.caprica.vlcj.player.component.CallbackMediaPlayerComponent
 
 /** Не даём экрану гаснуть во время воспроизведения (аналог keep-screen-on на Android). */
 object ScreenKeeper {
@@ -51,6 +50,10 @@ object ScreenKeeper {
     }
 }
 
+/**
+ * Плеер. Видео занимает только центральную зону: панель «Назад + название + качество»
+ * и панель управления расположены НАД и ПОД видео, поэтому всегда видны и кликабельны.
+ */
 @Composable
 fun PlayerScreen(
     repo: Repository,
@@ -59,7 +62,7 @@ fun PlayerScreen(
     onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val component = remember(request.episode.id) { EmbeddedMediaPlayerComponent() }
+    val component = remember(request.episode.id) { CallbackMediaPlayerComponent() }
     val player: MediaPlayer = remember(request.episode.id) { component.mediaPlayer() }
 
     var playing by remember(request.episode.id) { mutableStateOf(true) }
@@ -70,7 +73,6 @@ fun PlayerScreen(
     var speed by remember { mutableStateOf(1f) }
     var seeking by remember { mutableStateOf(false) }
 
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
 
     fun save() {
@@ -98,7 +100,10 @@ fun PlayerScreen(
                 playing = false; ScreenKeeper.keep(false)
                 repo.saveProgress(request.releaseId, request.episode, duration, duration, true)
             }
-            override fun error(media: MediaPlayer?) { playing = false; ScreenKeeper.keep(false); error = "Не удалось загрузить видео. Проверьте соединение или выберите другое качество." }
+            override fun error(media: MediaPlayer?) {
+                playing = false; ScreenKeeper.keep(false)
+                error = "Не удалось загрузить видео — проверьте соединение или выберите другое качество"
+            }
         }
         player.events().addMediaPlayerEventListener(listener)
         onDispose {
@@ -124,7 +129,7 @@ fun PlayerScreen(
     }
     LaunchedEffect(player) { focus.requestFocus() }
 
-    Box(
+    Column(
         Modifier.fillMaxSize().background(Color.Black)
             .onKeyEvent { e ->
                 when (e.key) {
@@ -136,68 +141,61 @@ fun PlayerScreen(
                 }
             }.focusRequester(focus).focusable()
     ) {
-        SwingPanel(background = Color.Black, factory = { component }, modifier = Modifier.fillMaxSize())
-
-        // Верхняя панель: название + закрыть
-        Row(
-            Modifier.align(Alignment.TopStart).fillMaxWidth().background(Color.Black.copy(alpha = .55f)).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Серия ${request.episode.number}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
-            request.episode.name?.let { Text(" · $it", color = Color(0xFFD2D3D8), fontSize = 13.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        // ===== Верхняя панель: назад, название серии, качество — всегда видна =====
+        Row(Modifier.fillMaxWidth().background(SurfaceDark).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(ButtonShape).background(SurfaceHigh).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.ArrowBack, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
+                Text("Назад".uppercase(), color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
+            }
+            Column(Modifier.padding(start = 14.dp)) {
+                Text("Серия ${request.episode.number}", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+                request.episode.name?.let {
+                    Text(it, color = TextDim, fontSize = 11.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Spacer(Modifier.weight(1f))
-            val qshape = RoundedCornerShape(8.dp)
             listOf(480, 720, 1080).forEach { q ->
-                if (request.episode.url(q) != null) {
-                    Box(Modifier.padding(start = 6.dp).clip(qshape).background(if (q == quality) BrandRed else Color.White.copy(alpha = .12f)).clickable { if (q != quality) quality = q }.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                        Text("${q}p", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = Manrope)
-                    }
+                if (request.episode.url(q) != null) Chip("${q}p", selected = q == quality) { if (q != quality) quality = q }
+            }
+        }
+
+        // ===== Видео: единственный элемент в центральной зоне =====
+        Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black)) {
+            SwingPanel(background = Color.Black, factory = { component }, modifier = Modifier.fillMaxSize())
+        }
+
+        // ===== Нижняя панель: полное управление — всегда видна =====
+        Column(Modifier.fillMaxWidth().background(SurfaceDark).padding(horizontal = 18.dp, vertical = 10.dp)) {
+            error?.let {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.WifiOff, null, tint = BrandRed, modifier = Modifier.size(18.dp))
+                    Text(it, color = BrandRed, fontSize = 12.sp, fontFamily = Manrope, modifier = Modifier.padding(start = 8.dp))
+                    Spacer(Modifier.weight(1f))
+                    Chip("Повторить", selected = true) { playEpisode() }
                 }
             }
-            Box(Modifier.padding(start = 12.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = .12f)).clickable(onClick = onClose).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                Text("Закрыть", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = Manrope)
-            }
-        }
-
-        error?.let {
-            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.WifiOff, null, tint = Color.White, modifier = Modifier.size(40.dp))
-                Text(it, color = Color.White, fontSize = 13.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 12.dp))
-                Box(Modifier.padding(top = 14.dp).clip(RoundedCornerShape(10.dp)).background(BrandRed).clickable { playEpisode() }.padding(horizontal = 18.dp, vertical = 9.dp)) {
-                    Text("Повторить", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = Manrope)
-                }
-            }
-        }
-
-        // Центр: назад/вперёд по серии, play/pause, ±10с
-        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ControlButton(Icons.Rounded.SkipPrevious, onPrev)
-            ControlButton(Icons.Rounded.FastRewind) { seekBy(-10_000) }
-            Box(Modifier.size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = .5f)).clickable { toggle() }, contentAlignment = Alignment.Center) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(40.dp))
-            }
-            ControlButton(Icons.Rounded.FastForward) { seekBy(10_000) }
-            ControlButton(Icons.Rounded.SkipNext, onNext)
-        }
-
-        // Низ: прогресс + время + скорость
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color.Black.copy(alpha = .55f)).padding(horizontal = 20.dp, vertical = 10.dp)) {
             Slider(
                 value = position.toFloat().coerceIn(0f, duration.toFloat().coerceAtLeast(1f)),
                 onValueChange = { seeking = true; position = it.toLong() },
                 onValueChangeFinished = { seeking = false; player.controls().setTime(position) },
-                colors = SliderDefaults.colors(thumbColor = BrandRed, activeTrackColor = BrandRed, inactiveTrackColor = Color.White.copy(alpha = .25f))
+                modifier = Modifier.fillMaxWidth(),
+                colors = SliderDefaults.colors(thumbColor = BrandRed, activeTrackColor = BrandRed, inactiveTrackColor = TextDim.copy(alpha = .35f))
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTime(position / 1000.0), color = Color.White, fontSize = 12.sp, fontFamily = Manrope)
-                Text(" / " + formatTime(duration / 1000.0), color = Color(0xFF9A9BA6), fontSize = 12.sp, fontFamily = Manrope)
+                Box(Modifier.size(40.dp).clip(CircleShape).background(BrandRed).clickable { toggle() }, contentAlignment = Alignment.Center) {
+                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                ControlButton(Icons.Rounded.SkipPrevious, onPrev)
+                ControlButton(Icons.Rounded.FastRewind) { seekBy(-10_000) }
+                ControlButton(Icons.Rounded.FastForward) { seekBy(10_000) }
+                ControlButton(Icons.Rounded.SkipNext, onNext)
+                Spacer(Modifier.width(12.dp))
+                Text(formatTime(position / 1000.0), color = TextPrimary, fontSize = 12.sp, fontFamily = Manrope)
+                Text(" / " + formatTime(duration / 1000.0), color = TextDim, fontSize = 12.sp, fontFamily = Manrope)
                 Spacer(Modifier.weight(1f))
                 listOf(0.75f to "0.75×", 1f to "1×", 1.25f to "1.25×", 1.5f to "1.5×", 2f to "2×").forEach { (value, label) ->
-                    Box(Modifier.padding(start = 6.dp).clip(RoundedCornerShape(7.dp)).background(if (speed == value) BrandRed else Color.Transparent).clickable {
-                        speed = value; player.controls().setRate(value)
-                    }.padding(horizontal = 9.dp, vertical = 4.dp)) {
-                        Text(label, color = if (speed == value) Color.White else Color(0xFFD2D3D8), fontSize = 11.sp, fontFamily = Manrope)
-                    }
+                    Chip(label, selected = speed == value) { speed = value; player.controls().setRate(value) }
                 }
             }
         }
@@ -205,8 +203,8 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun ControlButton(icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = .4f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+private fun ControlButton(icon: ImageVector, onClick: () -> Unit) {
+    Box(Modifier.size(38.dp).clip(CircleShape).background(SurfaceHigh).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = TextPrimary, modifier = Modifier.size(19.dp))
     }
 }

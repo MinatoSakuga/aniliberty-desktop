@@ -37,10 +37,9 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            val shape = RoundedCornerShape(9.dp)
-            Row(Modifier.clip(shape).background(GlassFill).clickable(onClick = onBack).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clip(ButtonShape).background(SurfaceHigh).clickable(onClick = onBack).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.ArrowBack, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
-                Text("Назад", color = TextPrimary, fontSize = 12.sp, fontFamily = Manrope, modifier = Modifier.padding(start = 6.dp))
+                Text("Назад".uppercase(), color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
             }
         }
 
@@ -62,11 +61,10 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
                 Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     val firstUnwatched = episodes.firstOrNull { !repo.isWatched(releaseId, it.ordinal) } ?: episodes.firstOrNull()
                     PrimaryButton("Смотреть") { firstUnwatched?.let { play(releaseId, it.ordinal) } }
-                    val shape = RoundedCornerShape(10.dp)
-                    Row(Modifier.clip(shape).background(if (favorite) BrandRed.copy(alpha = .16f) else GlassFill)
-                        .clickable { repo.toggleFavorite(releaseId) }.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, tint = BrandRed, modifier = Modifier.size(16.dp))
-                        Text(if (favorite) "В избранном" else "В избранное", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = Manrope, modifier = Modifier.padding(start = 7.dp))
+                    Row(Modifier.height(42.dp).clip(ButtonShape).background(if (favorite) BrandRed else SurfaceHigh)
+                        .clickable { repo.toggleFavorite(releaseId) }.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Text((if (favorite) "В избранном" else "В избранное").uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -90,10 +88,11 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
             LazyVerticalGrid(GridCells.Adaptive(260.dp), modifier = Modifier.heightIn(max = 520.dp), contentPadding = PaddingValues(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(episodes) { ep ->
                     val watched = repo.isWatched(releaseId, ep.ordinal)
-                    val shape = RoundedCornerShape(11.dp)
-                    Row(Modifier.fillMaxWidth().clip(shape).background(if (watched) BrandRed.copy(alpha = .10f) else GlassFill).clickable { play(releaseId, ep.ordinal) }.padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(ep.number, color = if (watched) BrandRed else TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, modifier = Modifier.width(32.dp))
-                        Column(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth().clip(ButtonShape).background(if (watched) BrandRed.copy(alpha = .12f) else SurfaceHigh).clickable { play(releaseId, ep.ordinal) }.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.height(32.dp).clip(ButtonShape).background(BrandRed).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+                            Text("Серия ${ep.number}".uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.6.sp)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 11.dp)) {
                             Text(ep.name ?: "Серия ${ep.number}", color = TextPrimary, fontSize = 12.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             ep.duration?.let { Text(formatTime(it), color = TextDim, fontSize = 10.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 2.dp)) }
                         }

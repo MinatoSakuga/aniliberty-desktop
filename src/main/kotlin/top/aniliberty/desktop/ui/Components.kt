@@ -67,35 +67,40 @@ fun ReleaseRow(release: Release, onClick: () -> Unit, modifier: Modifier = Modif
 
 @Composable
 fun Chip(text: String, selected: Boolean = false, onClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(9.dp)
     Box(
-        Modifier
-            .clip(shape)
+        Modifier.clip(ButtonShape)
             .background(if (selected) BrandRed else SurfaceHigh)
-            .then(if (selected) Modifier else Modifier.border(1.dp, GlassBorder, shape))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 13.dp, vertical = 8.dp)
     ) {
-        Text(text, color = if (selected) Color.White else TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = Manrope)
+        Text(text.uppercase(), color = if (selected) Color.White else TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp)
     }
 }
+
+/** Кнопки в стиле AniLibrix: плоские, скругление 5dp, ЗАГЛАВНЫЕ, жирные. */
+val ButtonShape = RoundedCornerShape(5.dp)
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (enabled) BrandRed else SurfaceHigh)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 18.dp, vertical = 9.dp)
+        modifier.height(42.dp).clip(ButtonShape)
+            .background(if (enabled) BrandRed else BrandRed.copy(alpha = .35f))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (enabled) Color.White else TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = Manrope)
+        Text(text.uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.8.sp)
     }
 }
 
 @Composable
-fun GhostButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(modifier.clip(shape).background(GlassFill).border(1.dp, GlassBorder, shape).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(text, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, fontFamily = Manrope)
+fun GhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier.height(42.dp).clip(ButtonShape)
+            .background(if (enabled) SurfaceHigh else SurfaceHigh.copy(alpha = .5f))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text.uppercase(), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.8.sp)
     }
 }
 
