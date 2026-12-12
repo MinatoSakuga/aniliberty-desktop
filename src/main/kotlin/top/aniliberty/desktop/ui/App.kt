@@ -1,5 +1,6 @@
 package top.aniliberty.desktop.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -53,12 +54,21 @@ fun App(repo: Repository) {
     Box(Modifier.fillMaxSize().background(BgColor)) {
         Row(Modifier.fillMaxSize()) {
             // Боковая навигация
-            Column(Modifier.width(196.dp).fillMaxHeight().background(SurfaceDark).padding(vertical = 18.dp, horizontal = 12.dp)) {
-                Row(Modifier.padding(start = 10.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(BrandRed), contentAlignment = Alignment.Center) {
+            val appSettings by repo.settings.collectAsState()
+            val sidebarExpanded = appSettings.sidebarExpanded
+            val sidebarWidth by animateDpAsState(if (sidebarExpanded) 196.dp else 64.dp, label = "sidebar")
+            Column(Modifier.width(sidebarWidth).fillMaxHeight().background(SurfaceDark).padding(vertical = 18.dp, horizontal = 10.dp)) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                        repo.store.updateSettings { it.copy(sidebarExpanded = !it.sidebarExpanded) }
+                    }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(BrandRed), contentAlignment = Alignment.Center) {
                         Text("A", color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
                     }
-                    Text("AniLiberty", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, modifier = Modifier.padding(start = 10.dp))
+                    if (sidebarExpanded) {
+                        Text("AniLiberty", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, modifier = Modifier.padding(start = 10.dp))
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Rounded.ChevronLeft, null, tint = TextDim, modifier = Modifier.size(16.dp))
+                    }
                 }
                 navItems.forEachIndexed { index, item ->
                     val selected = detailId == null && tab == index
@@ -67,11 +77,12 @@ fun App(repo: Repository) {
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) BrandRed.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable { tab = index; detailId = null }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = if (sidebarExpanded) 12.dp else 0.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = if (sidebarExpanded) Arrangement.Start else Arrangement.Center
                     ) {
                         Icon(item.icon, null, tint = if (selected) BrandRed else TextDim, modifier = Modifier.size(19.dp))
-                        Text(item.title, color = if (selected) TextPrimary else TextSecondary, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = Manrope, modifier = Modifier.padding(start = 11.dp))
+                        if (sidebarExpanded) Text(item.title, color = if (selected) TextPrimary else TextSecondary, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = Manrope, modifier = Modifier.padding(start = 11.dp))
                     }
                 }
             }

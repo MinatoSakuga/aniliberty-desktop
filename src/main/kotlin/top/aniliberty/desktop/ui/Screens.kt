@@ -1,5 +1,7 @@
 package top.aniliberty.desktop.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.aniliberty.desktop.data.*
 
@@ -27,12 +30,12 @@ fun HomeScreen(repo: Repository, openDetail: (Int) -> Unit, play: (Int, Double) 
     val home by repo.home.collectAsState()
     val releases by repo.releases.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp)) {
-        val hero = home.hero.firstOrNull()?.let { releases[it] }
-        if (hero != null) {
-            HeroCard(hero, onWatch = {
-                val first = repo.episodes(hero.id).firstOrNull()
-                if (first != null) play(hero.id, first.ordinal) else openDetail(hero.id)
-            }, onOpen = { openDetail(hero.id) })
+        val heroItems = home.hero.mapNotNull { releases[it] }
+        if (heroItems.isNotEmpty()) {
+            HeroCarousel(heroItems, onWatch = { r ->
+                val first = repo.episodes(r.id).firstOrNull()
+                if (first != null) play(r.id, first.ordinal) else openDetail(r.id)
+            }, onOpen = { openDetail(it) })
         } else if (home.loading) LoadingState()
 
         if (home.offline) Text("Нет соединения — показываем сохранённый каталог", color = TextDim, fontSize = 12.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 10.dp))
@@ -65,26 +68,50 @@ fun HomeScreen(repo: Repository, openDetail: (Int) -> Unit, play: (Int, Double) 
 }
 
 @Composable
-private fun HeroCard(release: Release, onWatch: () -> Unit, onOpen: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(320.dp).clip(RoundedCornerShape(18.dp)).background(SurfaceDark)) {
-        PosterImage(imageUrl(release.poster), Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xCC101113), Color(0x33101113), Color(0xCC101113)))))
-        Column(Modifier.align(Alignment.CenterStart).padding(30.dp).widthIn(max = 620.dp)) {
-            Text(release.name.main, color = OnImageColor, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 33.sp)
-            Text(releaseMeta(release), color = OnImageDim(), fontSize = 13.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 8.dp))
-            release.description?.let {
-                Text(it, color = OnImageDim(), fontSize = 12.sp, fontFamily = Manrope, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp).widthIn(max = 540.dp))
-            }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton("Смотреть") { onWatch() }
-                GhostButton("Подробнее") { onOpen() }
+private fun HeroCarousel(items: List<Release>, onWatch: (Release) -> Unit, onOpen: (Int) -> Unit) {
+    var index by remember { mutableStateOf(0) }
+    val count = items.size
+    LaunchedEffect(count) { while (true) { delay(7000); index = (index + 1) % count } }
+    Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(330.dp).clip(RoundedCornerShape(18.dp)).background(SurfaceDark)) {
+        Crossfade(targetState = index, modifier = Modifier.matchParentSize(), animationSpec = tween(650)) { i ->
+            HeroSlide(items[i], onWatch, onOpen)
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(count) { i ->
+                Box(Modifier.height(7.dp).width(if (i == index) 20.dp else 7.dp).clip(RoundedCornerShape(4.dp))
+                    .background(if (i == index) BrandRed else Color.White.copy(alpha = .45f))
+                    .clickable { index = i })
             }
         }
     }
 }
 
 @Composable
-private fun OnImageDim() = Color(0xFFD2D3D8)
+private fun HeroSlide(release: Release, onWatch: (Release) -> Unit, onOpen: (Int) -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        val wide = release.wideArt
+        if (wide != null) {
+            PosterImage(wide, Modifier.matchParentSize(), corner = 0.dp)
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xE6101113), Color(0x66101113), Color(0x22101113)))))
+        } else {
+            Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(300.dp)) {
+                PosterImage(imageUrl(release.poster), Modifier.fillMaxSize(), corner = 0.dp)
+            }
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xFF101113), Color(0xCC101113), Color(0x33101113)))))
+        }
+        Column(Modifier.align(Alignment.CenterStart).padding(30.dp).widthIn(max = 640.dp)) {
+            Text(release.name.main, color = OnImageColor, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 32.sp)
+            Text(releaseMeta(release), color = Color(0xFFD2D3D8), fontSize = 13.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 8.dp))
+            release.description?.let {
+                Text(it, color = Color(0xFFD2D3D8), fontSize = 12.sp, fontFamily = Manrope, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp).widthIn(max = 540.dp))
+            }
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PrimaryButton("Смотреть") { onWatch(release) }
+                GhostButton("Подробнее") { onOpen(release.id) }
+            }
+        }
+    }
+}
 
 @Composable
 fun CatalogScreen(repo: Repository, openDetail: (Int) -> Unit) {

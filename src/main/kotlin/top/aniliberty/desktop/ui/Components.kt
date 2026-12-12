@@ -37,7 +37,7 @@ fun releaseMeta(r: Release): String = listOfNotNull(
 @Composable
 fun ReleaseCard(release: Release, onClick: () -> Unit, modifier: Modifier = Modifier, badge: String? = null) {
     Column(modifier.width(150.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().height(212.dp)) {
+        Box(Modifier.fillMaxWidth().height(232.dp)) {
             PosterImage(imageUrl(release.poster), Modifier.fillMaxSize())
             if (badge != null) Box(Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(7.dp)).background(BrandRed).padding(horizontal = 7.dp, vertical = 3.dp)) {
                 Text(badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
@@ -52,7 +52,7 @@ fun ReleaseCard(release: Release, onClick: () -> Unit, modifier: Modifier = Modi
 @Composable
 fun ReleaseRow(release: Release, onClick: () -> Unit, modifier: Modifier = Modifier, tail: @Composable (() -> Unit)? = null, subtitle: String? = null) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(6.dp), verticalAlignment = Alignment.Top) {
-        PosterImage(imageUrl(release.poster), Modifier.size(84.dp, 118.dp), corner = 10.dp)
+        PosterImage(imageUrl(release.poster), Modifier.size(84.dp, 124.dp), corner = 10.dp)
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 2.dp)) {
             Text(release.name.main, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
             Text(releaseMeta(release), color = TextSecondary, fontSize = 11.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
