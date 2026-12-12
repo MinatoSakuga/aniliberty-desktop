@@ -172,6 +172,17 @@ class PlayerPanel(
     var onSkipOpening: (() -> Unit)? = null
 
     // ===== Жизненный цикл =====
+    private var playbackLaunched = false
+
+    /** Запуск строго после появления видео-поверхности — иначе vlcj выдаёт
+     *  "The video surface component must be displayable". */
+    private fun launchPlayback() {
+        if (playbackLaunched) return
+        if (!video.videoSurfaceComponent().isDisplayable) return
+        playbackLaunched = true
+        play(from = initialPositionMs)
+    }
+
     fun start() {
         player.events().addMediaPlayerEventListener(object : MediaPlayerEventAdapter() {
             override fun finished(media: MediaPlayer?) {
@@ -186,9 +197,13 @@ class PlayerPanel(
         })
         player.audio().setVolume(100) // страховка от тишины
         volume.value = 100
-        play(from = initialPositionMs)
+        addHierarchyListener { e ->
+            if (e.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L && isShowing) launchPlayback()
+        }
+        launchPlayback()
 
         val timer = javax.swing.Timer(500) {
+            launchPlayback()
             val pos = currentPosition()
             val len = player.status().length().takeIf { it > 0 } ?: durationMs
             durationMs = len
