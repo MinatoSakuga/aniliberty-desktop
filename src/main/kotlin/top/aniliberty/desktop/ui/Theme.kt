@@ -13,11 +13,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
 
-val Manrope = FontFamily(
-    Font("font/manrope-400.ttf", weight = FontWeight.Normal),
-    Font("font/manrope-500.ttf", weight = FontWeight.Medium),
-    Font("font/manrope-600.ttf", weight = FontWeight.SemiBold),
-    Font("font/manrope-700.ttf", weight = FontWeight.Bold),
+val AppFont = FontFamily(
+    Font("font/rubik-400.ttf", weight = FontWeight.Normal),
+    Font("font/rubik-500.ttf", weight = FontWeight.Medium),
+    Font("font/rubik-600.ttf", weight = FontWeight.SemiBold),
+    Font("font/rubik-700.ttf", weight = FontWeight.Bold)
 )
 
 val BrandRed = Color(0xFFFE3635)
@@ -34,14 +34,14 @@ val DividerColor = Color.White.copy(alpha = .06f)
 val OnImageColor = Color(0xFFFFFFFF)
 
 val AppTypography = Typography(
-    headlineMedium = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 26.sp),
-    titleLarge = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Bold, fontSize = 19.sp),
-    titleMedium = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
-    bodyLarge = TextStyle(fontFamily = Manrope, fontSize = 14.sp),
-    bodyMedium = TextStyle(fontFamily = Manrope, fontSize = 13.sp),
-    bodySmall = TextStyle(fontFamily = Manrope, fontSize = 11.sp),
-    labelLarge = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-    labelMedium = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 11.sp),
+    headlineMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 26.sp),
+    titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 19.sp),
+    titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+    bodyLarge = TextStyle(fontFamily = AppFont, fontSize = 14.sp),
+    bodyMedium = TextStyle(fontFamily = AppFont, fontSize = 13.sp),
+    bodySmall = TextStyle(fontFamily = AppFont, fontSize = 11.sp),
+    labelLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+    labelMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 11.sp),
 )
 
 private val DarkScheme = darkColorScheme(

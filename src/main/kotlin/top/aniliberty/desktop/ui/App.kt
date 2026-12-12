@@ -62,10 +62,10 @@ fun App(repo: Repository) {
                         repo.store.updateSettings { it.copy(sidebarExpanded = !it.sidebarExpanded) }
                     }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(BrandRed), contentAlignment = Alignment.Center) {
-                        Text("A", color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+                        Text("A", color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
                     }
                     if (sidebarExpanded) {
-                        Text("AniLiberty", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, modifier = Modifier.padding(start = 10.dp))
+                        Text("AniLiberty", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, modifier = Modifier.padding(start = 10.dp))
                         Spacer(Modifier.weight(1f))
                         Icon(Icons.Rounded.ChevronLeft, null, tint = TextDim, modifier = Modifier.size(16.dp))
                     }
@@ -74,15 +74,15 @@ fun App(repo: Repository) {
                     val selected = detailId == null && tab == index
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) BrandRed.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent)
+                            .clip(ButtonShape)
+                            .background(if (selected) BrandRed else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable { tab = index; detailId = null }
                             .padding(horizontal = if (sidebarExpanded) 12.dp else 0.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = if (sidebarExpanded) Arrangement.Start else Arrangement.Center
                     ) {
-                        Icon(item.icon, null, tint = if (selected) BrandRed else TextDim, modifier = Modifier.size(19.dp))
-                        if (sidebarExpanded) Text(item.title, color = if (selected) TextPrimary else TextSecondary, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontFamily = Manrope, modifier = Modifier.padding(start = 11.dp))
+                        Icon(item.icon, null, tint = if (selected) androidx.compose.ui.graphics.Color.White else TextDim, modifier = Modifier.size(19.dp))
+                        if (sidebarExpanded) Text(item.title.uppercase(), color = if (selected) androidx.compose.ui.graphics.Color.White else TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 11.dp))
                     }
                 }
             }
@@ -101,7 +101,7 @@ fun App(repo: Repository) {
 
                 toast?.let { message ->
                     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).clip(RoundedCornerShape(11.dp)).background(SurfaceHigh).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                        Text(message, color = TextPrimary, fontSize = 12.sp, fontFamily = Manrope)
+                        Text(message, color = TextPrimary, fontSize = 12.sp, fontFamily = AppFont)
                     }
                 }
             }

@@ -39,24 +39,24 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clip(ButtonShape).background(SurfaceHigh).clickable(onClick = onBack).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.ArrowBack, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
-                Text("Назад".uppercase(), color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
+                Text("Назад".uppercase(), color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
             }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
             PosterImage(imageUrl(release.poster), Modifier.size(252.dp, 356.dp))
             Column(Modifier.weight(1f).padding(start = 24.dp)) {
-                Text(release.name.main, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 29.sp)
-                Text(releaseMeta(release), color = TextSecondary, fontSize = 13.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 8.dp))
+                Text(release.name.main, color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 29.sp)
+                Text(releaseMeta(release), color = TextSecondary, fontSize = 13.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 8.dp))
                 if (release.genres.isNotEmpty()) {
                     Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         release.genres.forEach { Chip(it.name) }
                     }
                 }
                 val voices = Rules.voiceActors(release)
-                if (voices.isNotEmpty()) Text("Озвучка: " + voices.take(4).joinToString(", "), color = TextDim, fontSize = 11.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                if (voices.isNotEmpty()) Text("Озвучка: " + voices.take(4).joinToString(", "), color = TextDim, fontSize = 11.sp, fontFamily = AppFont, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                 release.description?.let {
-                    Text(it, color = TextSecondary, fontSize = 12.sp, fontFamily = Manrope, lineHeight = 17.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                    Text(it, color = TextSecondary, fontSize = 12.sp, fontFamily = AppFont, lineHeight = 17.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                 }
                 Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     val firstUnwatched = episodes.firstOrNull { !repo.isWatched(releaseId, it.ordinal) } ?: episodes.firstOrNull()
@@ -64,7 +64,7 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
                     Row(Modifier.height(42.dp).clip(ButtonShape).background(if (favorite) BrandRed else SurfaceHigh)
                         .clickable { repo.toggleFavorite(releaseId) }.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Text((if (favorite) "В избранном" else "В избранное").uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 8.dp))
+                        Text((if (favorite) "В избранном" else "В избранное").uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -90,11 +90,11 @@ fun DetailScreen(repo: Repository, releaseId: Int, openDetail: (Int) -> Unit, pl
                     val watched = repo.isWatched(releaseId, ep.ordinal)
                     Row(Modifier.fillMaxWidth().clip(ButtonShape).background(if (watched) BrandRed.copy(alpha = .12f) else SurfaceHigh).clickable { play(releaseId, ep.ordinal) }.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.height(32.dp).clip(ButtonShape).background(BrandRed).padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
-                            Text("Серия ${ep.number}".uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, letterSpacing = 0.6.sp)
+                            Text("Серия ${ep.number}".uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.6.sp)
                         }
                         Column(Modifier.weight(1f).padding(start = 11.dp)) {
-                            Text(ep.name ?: "Серия ${ep.number}", color = TextPrimary, fontSize = 12.sp, fontFamily = Manrope, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            ep.duration?.let { Text(formatTime(it), color = TextDim, fontSize = 10.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 2.dp)) }
+                            Text(ep.name ?: "Серия ${ep.number}", color = TextPrimary, fontSize = 12.sp, fontFamily = AppFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            ep.duration?.let { Text(formatTime(it), color = TextDim, fontSize = 10.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 2.dp)) }
                         }
                         if (watched) Icon(Icons.Rounded.CheckCircle, null, tint = BrandRed, modifier = Modifier.size(17.dp))
                         else Icon(Icons.Rounded.PlayArrow, null, tint = TextDim, modifier = Modifier.size(17.dp))

@@ -38,7 +38,7 @@ fun HomeScreen(repo: Repository, openDetail: (Int) -> Unit, play: (Int, Double) 
             }, onOpen = { openDetail(it) })
         } else if (home.loading) LoadingState()
 
-        if (home.offline) Text("Нет соединения — показываем сохранённый каталог", color = TextDim, fontSize = 12.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 10.dp))
+        if (home.offline) Text("Нет соединения — показываем сохранённый каталог", color = TextDim, fontSize = 12.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 10.dp))
 
         if (home.hero.size > 1) {
             SectionHeader("Рекомендуем")
@@ -100,10 +100,10 @@ private fun HeroSlide(release: Release, onWatch: (Release) -> Unit, onOpen: (Int
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xFF101113), Color(0xCC101113), Color(0x33101113)))))
         }
         Column(Modifier.align(Alignment.CenterStart).padding(30.dp).widthIn(max = 640.dp)) {
-            Text(release.name.main, color = OnImageColor, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 32.sp)
-            Text(releaseMeta(release), color = Color(0xFFD2D3D8), fontSize = 13.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 8.dp))
+            Text(release.name.main, color = OnImageColor, fontSize = 27.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 32.sp)
+            Text(releaseMeta(release), color = Color(0xFFD2D3D8), fontSize = 13.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 8.dp))
             release.description?.let {
-                Text(it, color = Color(0xFFD2D3D8), fontSize = 12.sp, fontFamily = Manrope, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp).widthIn(max = 540.dp))
+                Text(it, color = Color(0xFFD2D3D8), fontSize = 12.sp, fontFamily = AppFont, maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp).widthIn(max = 540.dp))
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PrimaryButton("Смотреть") { onWatch(release) }
@@ -124,13 +124,13 @@ fun CatalogScreen(repo: Repository, openDetail: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Каталог", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+            Text("Каталог", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             Spacer(Modifier.weight(1f))
             var sortOpen by remember { mutableStateOf(false) }
             Box {
                 GhostButton(sorts.firstOrNull { it.first == catalog.filter.sort }?.second ?: "Сортировка") { sortOpen = true }
                 DropdownMenu(sortOpen, { sortOpen = false }) {
-                    sorts.forEach { (key, title) -> DropdownMenuItem(text = { Text(title, fontFamily = Manrope) }, onClick = {
+                    sorts.forEach { (key, title) -> DropdownMenuItem(text = { Text(title, fontFamily = AppFont) }, onClick = {
                         sortOpen = false; repo.loadCatalog(true, catalog.filter.copy(sort = key))
                     }) }
                 }
@@ -165,10 +165,10 @@ fun SearchScreen(repo: Repository, openDetail: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Поиск", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+            Text("Поиск", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         }
         OutlinedTextField(query, { query = it; repo.search(it) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            placeholder = { Text("Название тайтла…", fontFamily = Manrope, color = TextDim) },
+            placeholder = { Text("Название тайтла…", fontFamily = AppFont, color = TextDim) },
             singleLine = true, shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandRed, unfocusedBorderColor = GlassBorder, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = BrandRed))
 
@@ -177,7 +177,7 @@ fun SearchScreen(repo: Repository, openDetail: (Int) -> Unit) {
         } else if (search.ids.isEmpty() && !search.loading) {
             EmptyState("Ничего не нашлось")
         } else {
-            Text(if (search.remote) "Результаты на сайте" else "Совпадения в сохранённом каталоге", color = TextDim, fontSize = 11.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 12.dp))
+            Text(if (search.remote) "Результаты на сайте" else "Совпадения в сохранённом каталоге", color = TextDim, fontSize = 11.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 12.dp))
             LazyVerticalGrid(GridCells.Adaptive(150.dp), modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(search.ids.distinct()) { id -> releases[id]?.let { ReleaseCard(it, { openDetail(id) }) } }
             }
@@ -198,7 +198,7 @@ fun LibraryScreen(repo: Repository, openDetail: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Моя библиотека", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+            Text("Моя библиотека", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             Spacer(Modifier.weight(1f))
             if (tab == "favorite") GhostButton(if (settings.favoritesNewestFirst) "Сначала новые" else "Сначала старые") {
                 repo.store.updateSettings { it.copy(favoritesNewestFirst = !it.favoritesNewestFirst) }
@@ -240,7 +240,7 @@ fun ScheduleScreen(repo: Repository, openDetail: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-            Text("Расписание", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+            Text("Расписание", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         }
         if (home.schedule.isEmpty()) EmptyState("Расписание недели пока не загрузилось")
         else {
@@ -284,7 +284,7 @@ fun ProfileScreen(repo: Repository, openDetail: (Int) -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-            Text("Профиль", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
+            Text("Профиль", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         }
 
         val profile = auth.profile
@@ -296,13 +296,13 @@ fun ProfileScreen(repo: Repository, openDetail: (Int) -> Unit) {
             if (profile?.avatar != null) PosterImage(imageUrl(profile.avatar), Modifier.size(84.dp), corner = 42.dp)
             else Avatar(profile?.displayName ?: "Г", Modifier.size(84.dp))
             Column(Modifier.padding(start = 18.dp)) {
-                Text(profile?.displayName ?: "Гость", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold, fontFamily = Manrope)
-                Text(ProfileRules.levelTitle(level) + " · уровень $level", color = BrandRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = Manrope, modifier = Modifier.padding(top = 3.dp))
-                Text(sync.label, color = TextDim, fontSize = 11.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 4.dp))
+                Text(profile?.displayName ?: "Гость", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                Text(ProfileRules.levelTitle(level) + " · уровень $level", color = BrandRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = AppFont, modifier = Modifier.padding(top = 3.dp))
+                Text(sync.label, color = TextDim, fontSize = 11.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 4.dp))
                 Box(Modifier.padding(top = 10.dp).width(260.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(SurfaceHigh)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(Rules.levelProgress(score)).clip(RoundedCornerShape(3.dp)).background(BrandRed))
                 }
-                Text("$score очков · до следующего уровня ${ProfileRules.scoreToNext(score)}", color = TextDim, fontSize = 10.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 5.dp))
+                Text("$score очков · до следующего уровня ${ProfileRules.scoreToNext(score)}", color = TextDim, fontSize = 10.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 5.dp))
             }
             Spacer(Modifier.weight(1f))
             if (profile != null) GhostButton("Выйти") { repo.logout() }
@@ -320,16 +320,16 @@ fun ProfileScreen(repo: Repository, openDetail: (Int) -> Unit) {
         if (profile == null) {
             SectionHeader("Вход в аккаунт", subtitle = "пароль, код или ВКонтакте")
             Column(Modifier.fillMaxWidth(0.5f).clip(shape).background(GlassFill).border(1.dp, GlassBorder, shape).padding(20.dp)) {
-                OutlinedTextField(login, { login = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Логин или почта", fontFamily = Manrope, color = TextDim) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = authFieldColors())
-                OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = { Text("Пароль", fontFamily = Manrope, color = TextDim) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = authFieldColors())
+                OutlinedTextField(login, { login = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Логин или почта", fontFamily = AppFont, color = TextDim) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = authFieldColors())
+                OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), placeholder = { Text("Пароль", fontFamily = AppFont, color = TextDim) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = authFieldColors())
                 Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     PrimaryButton(if (auth.busy) "Входим…" else "Войти", enabled = !auth.busy && login.isNotBlank()) {
                         scope.launch { runCatching { repo.login(login, password) } }
                     }
                     GhostButton("Войти через ВК") { repo.startVk { url -> runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) } } }
                 }
-                if (auth.error.isNotBlank()) Text(auth.error, color = BrandRed, fontSize = 12.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 10.dp))
-                Text("Аккаунт синхронизирует избранное, коллекции и прогресс просмотра.", color = TextDim, fontSize = 11.sp, fontFamily = Manrope, modifier = Modifier.padding(top = 10.dp))
+                if (auth.error.isNotBlank()) Text(auth.error, color = BrandRed, fontSize = 12.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 10.dp))
+                Text("Аккаунт синхронизирует избранное, коллекции и прогресс просмотра.", color = TextDim, fontSize = 11.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 10.dp))
             }
         }
 
