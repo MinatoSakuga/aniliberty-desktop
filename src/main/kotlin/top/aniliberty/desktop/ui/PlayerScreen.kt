@@ -1,6 +1,5 @@
 package top.aniliberty.desktop.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -21,15 +20,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -37,8 +33,12 @@ import top.aniliberty.desktop.data.*
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
 import uk.co.caprica.vlcj.player.component.CallbackMediaPlayerComponent
-import java.awt.BorderLayout
-import javax.swing.JPanel
+import java.awt.event.ActionEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
+import javax.swing.AbstractAction
+import javax.swing.JComponent
+import javax.swing.KeyStroke
 
 /** Не даём экрану гаснуть во время воспроизведения (аналог keep-screen-on на Android). */
 object ScreenKeeper {
@@ -57,6 +57,12 @@ object ScreenKeeper {
     }
 }
 
+/**
+ * Плеер: видео — Swing-поверхность между двумя панелями (работает стабильно),
+ * управление внизу как в AniLibrix: таймлайн, затем ряд кнопок.
+ * Механика исправлена: перемотка с защитой от соскакивания, клик по видео,
+ * горячие клавиши на уровне Swing (фокус не мешает).
+ */
 @Composable
 fun PlayerScreen(
     repo: Repository,
@@ -65,9 +71,8 @@ fun PlayerScreen(
     onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val session = remember(request.episode.id) { VideoSession() }
-    val player = session.player
-    val engine = session.engine
+    val component = remember(request.episode.id) { CallbackMediaPlayerComponent() }
+    val player: MediaPlayer = remember(request.episode.id) { component.mediaPlayer() }
 
     var playing by remember(request.episode.id) { mutableStateOf(true) }
     var position by remember(request.episode.id) { mutableStateOf(request.resumeMs) }
@@ -81,33 +86,30 @@ fun PlayerScreen(
     val focus = remember { FocusRequester() }
 
     fun save() {
-        if (player == null) return
         runCatching { repo.saveProgress(request.releaseId, request.episode, player.status().time(), player.status().length().takeIf { it > 0 } ?: duration) }
     }
     fun playEpisode() {
-        if (player == null) { error = "Плеер не инициализировался"; return }
         val url = request.episode.url(quality) ?: run { error = "Это качество недоступно"; return }
         error = null
         player.media().play(url, ":no-video-title-show", ":network-caching=2500")
         ScreenKeeper.keep(true)
     }
     fun toggle() {
-        if (player == null) return
-        if (player.status().isPlaying) player.controls().pause() else player.controls().play()
+        // setPause детерминирован: никаких «перезапусков» серии
+        player.controls().setPause(player.status().isPlaying)
     }
     fun seekTo(target: Long) {
-        if (player == null) return
-        val ms = target.coerceIn(0L, duration)
+        val ms = target.coerceIn(0L, duration.coerceAtLeast(0L))
         position = ms
-        seekGuardUntil = System.currentTimeMillis() + 1200
+        seekGuardUntil = System.currentTimeMillis() + 1200 // игнорируем старые события позиции
         player.controls().setTime(ms)
     }
     fun seekBy(delta: Long) {
-        val base = if (System.currentTimeMillis() < seekGuardUntil) position else player?.status()?.time()?.coerceAtLeast(position) ?: position
-        seekTo(base + delta)
+        // база — отслеживаемая позиция, а не дёргающийся status().time()
+        seekTo(position + delta)
     }
 
-    DisposableEffect(session) {
+    DisposableEffect(player) {
         val listener = object : MediaPlayerEventAdapter() {
             override fun timeChanged(media: MediaPlayer?, newTime: Long) {
                 if (!seeking && System.currentTimeMillis() >= seekGuardUntil) position = newTime
@@ -124,31 +126,54 @@ fun PlayerScreen(
                 error = "Не удалось загрузить видео — проверьте соединение или выберите другое качество"
             }
         }
-        player?.events()?.addMediaPlayerEventListener(listener)
+        player.events().addMediaPlayerEventListener(listener)
+
+        // Горячие клавиши на уровне Swing — работают даже когда фокус на видео
+        fun bind(keyCode: Int, action: () -> Unit) {
+            component.registerKeyboardAction(
+                object : AbstractAction() { override fun actionPerformed(e: ActionEvent) = action() },
+                KeyStroke.getKeyStroke(keyCode, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW
+            )
+        }
+        bind(java.awt.event.KeyEvent.VK_SPACE) { toggle() }
+        bind(java.awt.event.KeyEvent.VK_LEFT) { seekBy(-10_000) }
+        bind(java.awt.event.KeyEvent.VK_RIGHT) { seekBy(10_000) }
+        bind(java.awt.event.KeyEvent.VK_ESCAPE) { onClose() }
+        bind(java.awt.event.KeyEvent.VK_N) { onNext() }
+        bind(java.awt.event.KeyEvent.VK_P) { onPrev() }
+
+        // Клик по видео — пауза/воспроизведение
+        val mouse = object : MouseAdapter() {
+            override fun mouseClicked(e: MouseEvent?) = toggle()
+        }
+        component.addMouseListener(mouse)
+        runCatching { component.videoSurfaceComponent().addMouseListener(mouse) }
+
         onDispose {
             save(); ScreenKeeper.keep(false)
-            runCatching { player?.controls()?.stop() }
-            session.release()
+            runCatching { player.controls().stop() }
+            runCatching { component.release() }
         }
     }
 
     LaunchedEffect(request.episode.id, quality) {
         playEpisode()
-        if (request.resumeMs > 0) { delay(700); runCatching { player?.controls()?.setTime(request.resumeMs) } }
+        if (request.resumeMs > 0) { delay(700); runCatching { player.controls().setTime(request.resumeMs) } }
     }
-    LaunchedEffect(session) { while (true) { delay(30_000); save() } }
-    LaunchedEffect(session) {
+    LaunchedEffect(player) { while (true) { delay(30_000); save() } }
+    LaunchedEffect(player) {
         while (true) {
             delay(1000)
-            if (playing && Rules.shouldSkipOpening(player?.status()?.time() ?: 0L, request.episode.opening, repo.settings.value.skipOpening)) {
-                player?.controls()?.setTime(((request.episode.opening?.stop ?: 0.0) * 1000).toLong())
+            if (playing && Rules.shouldSkipOpening(player.status().time(), request.episode.opening, repo.settings.value.skipOpening)) {
+                player.controls().setTime(((request.episode.opening?.stop ?: 0.0) * 1000).toLong())
                 repo.message("Опенинг пропущен")
             }
         }
     }
-    LaunchedEffect(session) { focus.requestFocus() }
+    LaunchedEffect(player) { focus.requestFocus() }
 
-    Box(
+    Column(
         Modifier.fillMaxSize().background(Color.Black)
             .onKeyEvent { e ->
                 when (e.key) {
@@ -160,55 +185,26 @@ fun PlayerScreen(
                 }
             }.focusRequester(focus).focusable()
     ) {
-        if (session.component != null) {
-            // ===== Видео прямо в Compose: любые панели гарантированно поверх =====
-            Canvas(Modifier.fillMaxSize().clickable { toggle() }) {
-                engine.frameTick.value // новая рамка = перерисовка
-                val bmp = engine.imageBitmap ?: return@Canvas
-                if (bmp.width <= 0 || bmp.height <= 0) return@Canvas
-                val scale = minOf(size.width / bmp.width, size.height / bmp.height)
-                val w = (bmp.width * scale).toInt().coerceAtLeast(1)
-                val h = (bmp.height * scale).toInt().coerceAtLeast(1)
-                drawImage(
-                    bmp,
-                    dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()),
-                    dstSize = IntSize(w, h),
-                    filterQuality = FilterQuality.Medium
-                )
-            }
-        } else {
-            // Запасной вариант: Swing-поверхность между панелями
-            Column(Modifier.fillMaxSize()) {
-                PlayerTopBar(request, quality, onQuality = { quality = it }, onClose = onClose)
-                Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-                PlayerBottomBar(position, duration, playing, speed, error,
-                    onSeek = { seeking = it; if (!it) seekTo(position) },
-                    onSeekPos = { position = it },
-                    onToggle = ::toggle, onSeekBy = ::seekBy,
-                    onPrev = onPrev, onNext = onNext,
-                    onSpeed = { speed = it; player?.controls()?.setRate(it) },
-                    onRetry = ::playEpisode)
-            }
-            return@Box
+        // ===== Верх: назад, название серии, качество =====
+        PlayerTopBar(request, quality, onQuality = { quality = it }, onClose = onClose)
+
+        // ===== Видео: Swing-поверхность + мягкие градиенты по краям =====
+        Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black)) {
+            SwingPanel(background = Color.Black, factory = { component }, modifier = Modifier.fillMaxSize())
+            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(28.dp)
+                .background(Brush.verticalGradient(listOf(Color(0x8C000000), Color(0x00000000)))))
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(28.dp)
+                .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0x8C000000)))))
         }
 
-        // ===== Верх: полупрозрачная панель поверх видео =====
-        Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(64.dp).background(Brush.verticalGradient(listOf(Color(0xB3000000), Color(0x00000000)))))
-            PlayerTopBar(request, quality, onQuality = { quality = it }, onClose = onClose, floating = true)
-        }
-
-        // ===== Низ: полупрозрачная панель поверх видео =====
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
-            PlayerBottomBar(position, duration, playing, speed, error,
-                onSeek = { seeking = it; if (!it) seekTo(position) },
-                onSeekPos = { position = it },
-                onToggle = ::toggle, onSeekBy = ::seekBy,
-                onPrev = onPrev, onNext = onNext,
-                onSpeed = { speed = it; player?.controls()?.setRate(it) },
-                onRetry = ::playEpisode, floating = true)
-            Box(Modifier.fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xB3000000)))))
-        }
+        // ===== Низ как в AniLibrix: таймлайн, затем ряд кнопок =====
+        PlayerBottomBar(position, duration, playing, speed, error,
+            onSeek = { seeking = it; if (!it) seekTo(position) },
+            onSeekPos = { position = it },
+            onToggle = ::toggle, onSeekBy = ::seekBy,
+            onPrev = onPrev, onNext = onNext,
+            onSpeed = { speed = it; player.controls().setRate(it) },
+            onRetry = ::playEpisode)
     }
 }
 
@@ -218,20 +214,19 @@ private fun PlayerTopBar(
     quality: Int,
     onQuality: (Int) -> Unit,
     onClose: () -> Unit,
-    floating: Boolean = false,
 ) {
     Row(
-        Modifier.fillMaxWidth().background(if (floating) Color.Transparent else SurfaceDark).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xCC0D0E10), Color(0xFF191A1E)))).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.clip(ButtonShape).background(Color.White.copy(alpha = .16f)).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ArrowBack, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            Text("Назад".uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
+        Row(Modifier.clip(ButtonShape).background(SurfaceHigh).clickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ArrowBack, null, tint = TextPrimary, modifier = Modifier.size(16.dp))
+            Text("Назад".uppercase(), color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, letterSpacing = 0.7.sp, modifier = Modifier.padding(start = 7.dp))
         }
         Column(Modifier.padding(start = 14.dp)) {
-            Text("Серия ${request.episode.number}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+            Text("Серия ${request.episode.number}", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             request.episode.name?.let {
-                Text(it, color = Color(0xFFD2D3D8), fontSize = 11.sp, fontFamily = AppFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, color = TextDim, fontSize = 11.sp, fontFamily = AppFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.weight(1f))
@@ -256,9 +251,8 @@ private fun PlayerBottomBar(
     onNext: () -> Unit,
     onSpeed: (Float) -> Unit,
     onRetry: () -> Unit,
-    floating: Boolean = false,
 ) {
-    Column(Modifier.fillMaxWidth().background(if (floating) Color.Transparent else SurfaceDark).padding(horizontal = 18.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF191A1E), Color(0xCC0D0E10)))).padding(horizontal = 18.dp, vertical = 10.dp)) {
         error?.let {
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.WifiOff, null, tint = BrandRed, modifier = Modifier.size(18.dp))
@@ -267,14 +261,19 @@ private fun PlayerBottomBar(
                 Chip("Повторить", selected = true) { onRetry() }
             }
         }
-        Slider(
-            value = position.toFloat().coerceIn(0f, duration.toFloat().coerceAtLeast(1f)),
-            onValueChange = { onSeek(true); onSeekPos(it.toLong()) },
-            onValueChangeFinished = { onSeek(false) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(thumbColor = BrandRed, activeTrackColor = BrandRed, inactiveTrackColor = Color.White.copy(alpha = .3f))
-        )
+        // таймлайн со временем по краям — как в AniLibrix
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(formatTime(position / 1000.0), color = TextPrimary, fontSize = 11.sp, fontFamily = AppFont, modifier = Modifier.width(46.dp))
+            Slider(
+                value = position.toFloat().coerceIn(0f, duration.toFloat().coerceAtLeast(1f)),
+                onValueChange = { onSeek(true); onSeekPos(it.toLong()) },
+                onValueChangeFinished = { onSeek(false) },
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(thumbColor = BrandRed, activeTrackColor = BrandRed, inactiveTrackColor = TextDim.copy(alpha = .35f))
+            )
+            Text(formatTime(duration / 1000.0), color = TextDim, fontSize = 11.sp, fontFamily = AppFont, modifier = Modifier.width(46.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(BrandRed).clickable { onToggle() }, contentAlignment = Alignment.Center) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
@@ -283,9 +282,6 @@ private fun PlayerBottomBar(
             ControlButton(Icons.Rounded.FastRewind) { onSeekBy(-10_000) }
             ControlButton(Icons.Rounded.FastForward) { onSeekBy(10_000) }
             ControlButton(Icons.Rounded.SkipNext, onNext)
-            Spacer(Modifier.width(12.dp))
-            Text(formatTime(position / 1000.0), color = Color.White, fontSize = 12.sp, fontFamily = AppFont)
-            Text(" / " + formatTime(duration / 1000.0), color = Color(0xFFB4B4BE), fontSize = 12.sp, fontFamily = AppFont)
             Spacer(Modifier.weight(1f))
             listOf(0.75f to "0.75×", 1f to "1×", 1.25f to "1.25×", 1.5f to "1.5×", 2f to "2×").forEach { (value, label) ->
                 Chip(label, selected = speed == value) { onSpeed(value) }
@@ -296,7 +292,7 @@ private fun PlayerBottomBar(
 
 @Composable
 private fun ControlButton(icon: ImageVector, onClick: () -> Unit) {
-    Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = .14f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
+    Box(Modifier.size(38.dp).clip(CircleShape).background(SurfaceHigh).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = TextPrimary, modifier = Modifier.size(19.dp))
     }
 }
