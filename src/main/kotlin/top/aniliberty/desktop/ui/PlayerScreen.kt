@@ -32,7 +32,7 @@ import kotlinx.coroutines.delay
 import top.aniliberty.desktop.data.*
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
-import uk.co.caprica.vlcj.player.component.CallbackMediaPlayerComponent
+import uk.co.caprica.vlcj.player.component.EmbeddedMediaPlayerComponent
 import java.awt.event.ActionEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
@@ -71,7 +71,7 @@ fun PlayerScreen(
     onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val component = remember(request.episode.id) { CallbackMediaPlayerComponent() }
+    val component = remember(request.episode.id) { EmbeddedMediaPlayerComponent() }
     val player: MediaPlayer = remember(request.episode.id) { component.mediaPlayer() }
 
     var playing by remember(request.episode.id) { mutableStateOf(true) }
@@ -191,10 +191,6 @@ fun PlayerScreen(
         // ===== Видео: Swing-поверхность + мягкие градиенты по краям =====
         Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black)) {
             SwingPanel(background = Color.Black, factory = { component }, modifier = Modifier.fillMaxSize())
-            Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(28.dp)
-                .background(Brush.verticalGradient(listOf(Color(0x8C000000), Color(0x00000000)))))
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(28.dp)
-                .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0x8C000000)))))
         }
 
         // ===== Низ как в AniLibrix: таймлайн, затем ряд кнопок =====
